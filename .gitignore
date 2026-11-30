@@ -1,0 +1,12 @@
+.venv/
+.sdk-source/
+data/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.env
+.env.*
+*.duckdb
+*.duckdb.wal
+*.tmp
+sdk-source.zip
