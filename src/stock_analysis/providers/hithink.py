@@ -8,12 +8,14 @@ from functools import cache
 from importlib.metadata import version
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+from time import sleep
 
+from ..data_policy import BATCH_ATTEMPTS, RETRY_BASE_SECONDS
 from ..models import (
     MARKET_TZ, Adjustment, DailyPrice, DataError, ProviderError, Quote, StockInfo,
     MarketQueryResult, number, stock_code, validate_adjustment, validate_window,
 )
-from ..queries import QUERIES
+from ..queries import CLIENT_ONLY, QUERIES, query_defaults
 
 SDK_COMMIT = "130b1e6b983864d8fea358ceb1a9019280937ad7"
 SDK_ROOT = Path(__file__).resolve().parents[3] / ".sdk-source" / f"Financial-API-{SDK_COMMIT}"
@@ -56,10 +58,56 @@ def _rows(items: object) -> list[dict]:
 class HiThinkProvider:
     source = "hithink"
 
+    def get_security(self, symbol: str):
+        symbol = stock_code(symbol)
+        data = self._request("证券资料", "_get", "/api/meta/tickers/search",
+                             {"q": symbol, "asset_type": "a-share", "limit": 10})
+        if not isinstance(data, dict):
+            raise DataError("证券资料响应格式错误")
+        matches = [row for row in _rows(data.get("item")) if row.get("thscode") == symbol]
+        if len(matches) != 1 or not isinstance(matches[0].get("name"), str) or not matches[0]["name"].strip():
+            raise DataError("证券资料未返回唯一标的")
+        row = matches[0]
+        listed = row.get("list_date")
+        if isinstance(listed, str):
+            try:
+                listed = date.fromisoformat(listed)
+            except ValueError:
+                listed = None
+        else:
+            listed = None
+        return StockInfo(symbol, row["name"], self.source, datetime.now(timezone.utc)), listed
+
+    def get_corporate_actions(self, symbol: str) -> list[dict]:
+        symbol = stock_code(symbol)
+        data = self._request("公司行动", "_get", "/api/a-share/corporate-actions/adjustment-factors",
+                             {"thscode": symbol})
+        if not isinstance(data, dict) or data.get("thscode") != symbol:
+            raise DataError("公司行动响应证券不一致")
+        events = {}
+        for row in _rows(data.get("item")):
+            if row.get("ticker") != symbol.split(".")[0]:
+                raise DataError("公司行动记录证券不一致")
+            _timestamp(row.get("ex_date_ms"))
+            for field in ("dividend_per_share", "per_share_bonus"):
+                number(row.get(field))
+            key = json.dumps(row, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            events[key] = row
+        return [events[key] for key in sorted(events)]
+
     def query(self, name: str, params: dict) -> MarketQueryResult:
         if name not in QUERIES:
             raise DataError("未知数据查询")
+        if name in CLIENT_ONLY:
+            raise ProviderError("该同花顺接口属于客户端专用能力")
         label, endpoint, _ = QUERIES[name]
+        params = query_defaults(name, params)
+        if name == "index-daily" and params["interval"] != "1d":
+            raise DataError("指数历史行情仅支持 1d")
+        if name == "stock-hot-rank":
+            validate_window(params.get("start_date"), params.get("end_date"))
+            if params["end_date"] > datetime.now(MARKET_TZ).date():
+                raise DataError("热榜结束日不能晚于北京时间今天")
         request = params.copy()
         if "start" in request:
             start, end = request["start"], request["end"]
@@ -90,14 +138,25 @@ class HiThinkProvider:
         if not os.getenv("HITHINK_FINANCE_API_KEY", "").strip():
             raise ProviderError("未设置环境变量 HITHINK_FINANCE_API_KEY")
         sdk, _ = _load_sdk()
-        try:
-            return getattr(sdk, function)(*args, **kwargs)
-        except sdk.FuyaoApiError as exc:
-            code = exc.code if type(exc.code) is int else "未知"
-            raise ProviderError(f"同花顺{operation}失败（业务码 {code}）") from None
-        except Exception as exc:
-            # SDK / HTTP 异常可能携带上游原文，统一返回脱敏信息。
-            raise ProviderError(f"同花顺{operation}失败（{type(exc).__name__}）") from None
+        batch = function == "prices_historical_batch"
+        for attempt in range(BATCH_ATTEMPTS):
+            try:
+                return getattr(sdk, function)(*args, **kwargs)
+            except sdk.FuyaoApiError as exc:
+                code = exc.code if type(exc.code) is int else None
+                retry = batch and code in sdk.RETRY_CODES
+                error = ProviderError(f"同花顺{operation}失败（业务码 {code if code is not None else '未知'}）",
+                                      code=code)
+            except Exception as exc:
+                status = getattr(getattr(exc, "response", None), "status_code", None)
+                retry = status == 429 or (batch and isinstance(
+                    exc, (sdk.requests.ConnectionError, sdk.requests.Timeout),
+                ))
+                detail = f"HTTP {status}" if type(status) is int else type(exc).__name__
+                error = ProviderError(f"同花顺{operation}失败（{detail}）", code=4001 if status == 429 else None)
+            if not retry or attempt == BATCH_ATTEMPTS - 1:
+                raise error from None
+            sleep(RETRY_BASE_SECONDS * 2 ** attempt)
 
     def search_symbol(self, query: str, limit: int = 10) -> list[StockInfo]:
         query = query.strip()

@@ -1,0 +1,920 @@
+{
+  "sha256": "81e0a910d401eda2a854f09abab2b67a0d55c7011a371064bd1b6426ededffc6",
+  "plan": {
+    "adjusted_anchor_verified": true,
+    "algorithm_version": "1.0.0",
+    "as_of": "2026-11-30T22:45:00+08:00",
+    "atr14": 1.2551655859979607,
+    "available_bars": 250,
+    "calculation_parameters": {
+      "age_schedule": [
+        [
+          10,
+          10
+        ],
+        [
+          30,
+          7
+        ],
+        [
+          60,
+          4
+        ]
+      ],
+      "bars": 250,
+      "breakout_atr": 0.2,
+      "breakout_confirm_days": 2,
+      "breakout_volume": 1.3,
+      "cluster_atr": 0.25,
+      "cycle_points": [
+        1,
+        3,
+        5
+      ],
+      "high_volume": 1.5,
+      "minimum_bars": 11,
+      "minimum_score": 40,
+      "older_points": 1,
+      "platform_amplitude": 0.08,
+      "platform_atr_width": 8,
+      "platform_drift_fraction": 0.65,
+      "platform_edge_fraction": 0.2,
+      "platform_tests": 2,
+      "platform_windows": [
+        10,
+        20,
+        30
+      ],
+      "points_per_source": 5,
+      "points_per_touch": 5,
+      "reaction_atr_target": 2,
+      "reaction_days": 3,
+      "scoring_weights": [
+        25,
+        25,
+        20,
+        15,
+        10,
+        5
+      ],
+      "strength_thresholds": [
+        80,
+        60,
+        40
+      ],
+      "swing_windows": [
+        3,
+        5,
+        10,
+        20
+      ],
+      "tick": 0.01,
+      "touch_reset_atr": 0.25,
+      "validation_days": [
+        1,
+        3,
+        5,
+        10,
+        20
+      ],
+      "volatility_multiples": [
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "volume_days": 20
+    },
+    "candidate_details": [
+      {
+        "available_weight": 100,
+        "high": 25.45,
+        "last_evidence": "2026-11-30",
+        "last_test": "2026-11-18",
+        "low": 25.2,
+        "missing_score_components": [],
+        "period": 20,
+        "price": 25.28,
+        "score": 46.16,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 5,
+          "reaction": 6.162355155996175,
+          "recency": 10,
+          "touches": 15,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-28",
+            "date": "2026-10-23",
+            "extreme": "low",
+            "period": 10,
+            "price": 25.2,
+            "source": "swing",
+            "windows": [
+              3,
+              5,
+              10
+            ]
+          },
+          {
+            "confirmed_on": "2026-11-05",
+            "date": "2026-11-02",
+            "extreme": "low",
+            "period": 5,
+            "price": 25.28,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          },
+          {
+            "confirmed_on": "2026-11-30",
+            "cycle": "daily",
+            "date": "2026-11-30",
+            "event": "2026-11-30",
+            "expma_period": 20,
+            "period": 20,
+            "price": 25.45,
+            "slope": -0.04165186013441513,
+            "source": "expma"
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 3,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 30.15,
+        "last_evidence": "2026-11-11",
+        "last_test": "2026-11-06",
+        "low": 29.93,
+        "missing_score_components": [],
+        "period": 10,
+        "price": 30.04,
+        "score": 62.94,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 3,
+          "reaction": 20.344424727148777,
+          "recency": 7,
+          "touches": 10,
+          "volume": 12.600127562056066
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-11-11",
+            "date": "2026-11-06",
+            "extreme": "high",
+            "period": 10,
+            "price": 29.93,
+            "source": "swing",
+            "windows": [
+              3,
+              5,
+              10
+            ]
+          },
+          {
+            "confirmed_on": "2026-10-15",
+            "date": "2026-10-15",
+            "direction": "down",
+            "period": 1,
+            "price": 30.15,
+            "source": "gap"
+          }
+        ],
+        "strength": "中",
+        "touch_count": 2,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 85,
+        "high": 30.34,
+        "last_evidence": "2026-10-08",
+        "last_test": "2026-09-28",
+        "low": 30.34,
+        "missing_score_components": [
+          "volume"
+        ],
+        "period": 5,
+        "price": 30.34,
+        "score": 17.0,
+        "score_components": {
+          "confluence": 5,
+          "cycle": 3,
+          "reaction": 0.0,
+          "recency": 4,
+          "touches": 5,
+          "volume": null
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-08",
+            "date": "2026-09-28",
+            "extreme": "low",
+            "period": 5,
+            "price": 30.34,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          }
+        ],
+        "strength": "不足",
+        "touch_count": 1,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 30.86,
+        "last_evidence": "2026-10-15",
+        "last_test": "2026-10-14",
+        "low": 30.86,
+        "missing_score_components": [],
+        "period": 1,
+        "price": 30.86,
+        "score": 34.09,
+        "score_components": {
+          "confluence": 5,
+          "cycle": 1,
+          "reaction": 14.085491336553094,
+          "recency": 4,
+          "touches": 10,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-15",
+            "date": "2026-10-15",
+            "direction": "down",
+            "period": 1,
+            "price": 30.86,
+            "source": "gap"
+          }
+        ],
+        "strength": "不足",
+        "touch_count": 2,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 31.68,
+        "last_evidence": "2026-10-13",
+        "last_test": "2026-10-13",
+        "low": 31.51,
+        "missing_score_components": [],
+        "period": 5,
+        "price": 31.595,
+        "score": 43.46,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 3,
+          "reaction": 11.464413226220255,
+          "recency": 4,
+          "touches": 15,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-13",
+            "date": "2026-10-13",
+            "extreme": "low",
+            "period": 1,
+            "price": 31.51,
+            "source": "high_volume"
+          },
+          {
+            "confirmed_on": "2026-09-16",
+            "date": "2026-09-11",
+            "extreme": "low",
+            "period": 5,
+            "price": 31.68,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 3,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 32.22,
+        "last_evidence": "2026-10-13",
+        "last_test": "2026-10-13",
+        "low": 32.22,
+        "missing_score_components": [],
+        "period": 1,
+        "price": 32.22,
+        "score": 47.58,
+        "score_components": {
+          "confluence": 5,
+          "cycle": 1,
+          "reaction": 12.575737843787968,
+          "recency": 4,
+          "touches": 25,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-09",
+            "date": "2026-10-09",
+            "extreme": "low",
+            "period": 1,
+            "price": 32.22,
+            "source": "high_volume"
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 5,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 33.87,
+        "last_evidence": "2026-11-30",
+        "last_test": "2026-10-13",
+        "low": 33.69,
+        "missing_score_components": [],
+        "period": 120,
+        "price": 33.78,
+        "score": 77.5,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 5,
+          "reaction": 25,
+          "recency": 10,
+          "touches": 20,
+          "volume": 7.5
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-09-28",
+            "date": "2026-09-22",
+            "extreme": "high",
+            "period": 5,
+            "price": 33.69,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          },
+          {
+            "confirmed_on": "2026-11-30",
+            "cycle": "daily",
+            "date": "2026-11-30",
+            "event": "2026-11-30",
+            "expma_period": 120,
+            "period": 120,
+            "price": 33.87,
+            "slope": -0.14828263966832367,
+            "source": "expma"
+          }
+        ],
+        "strength": "中",
+        "touch_count": 4,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 34.54,
+        "last_evidence": "2026-10-13",
+        "last_test": "2026-10-09",
+        "low": 34.39,
+        "missing_score_components": [],
+        "period": 1,
+        "price": 34.465,
+        "score": 44.63,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 1,
+          "reaction": 19.62936139403235,
+          "recency": 4,
+          "touches": 10,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-13",
+            "date": "2026-10-13",
+            "extreme": "high",
+            "period": 1,
+            "price": 34.39,
+            "source": "high_volume"
+          },
+          {
+            "confirmed_on": "2026-10-13",
+            "date": "2026-10-13",
+            "direction": "down",
+            "period": 1,
+            "price": 34.39,
+            "source": "gap"
+          },
+          {
+            "confirmed_on": "2026-10-12",
+            "date": "2026-10-12",
+            "extreme": "low",
+            "period": 1,
+            "price": 34.54,
+            "source": "high_volume"
+          },
+          {
+            "confirmed_on": "2026-10-13",
+            "date": "2026-10-13",
+            "direction": "down",
+            "period": 1,
+            "price": 34.54,
+            "source": "gap"
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 2,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 35.96,
+        "last_evidence": "2026-11-30",
+        "last_test": "2026-10-09",
+        "low": 35.94,
+        "missing_score_components": [],
+        "period": 250,
+        "price": 35.95,
+        "score": 70.0,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 5,
+          "reaction": 25,
+          "recency": 10,
+          "touches": 5,
+          "volume": 15.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-11-30",
+            "cycle": "weekly",
+            "date": "2026-11-30",
+            "event": "2026-11-27",
+            "expma_period": 50,
+            "period": 250,
+            "price": 35.94,
+            "slope": -0.48815203049918665,
+            "source": "expma"
+          },
+          {
+            "confirmed_on": "2026-10-09",
+            "date": "2026-10-09",
+            "extreme": "high",
+            "period": 1,
+            "price": 35.96,
+            "source": "high_volume"
+          }
+        ],
+        "strength": "中",
+        "touch_count": 1,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 36.27,
+        "last_evidence": "2026-10-15",
+        "last_test": "2026-10-12",
+        "low": 36.27,
+        "missing_score_components": [],
+        "period": 20,
+        "price": 36.27,
+        "score": 59.0,
+        "score_components": {
+          "confluence": 5,
+          "cycle": 5,
+          "reaction": 25,
+          "recency": 4,
+          "touches": 5,
+          "volume": 15.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-15",
+            "date": "2026-10-12",
+            "extreme": "high",
+            "period": 20,
+            "price": 36.27,
+            "source": "swing",
+            "windows": [
+              3,
+              5,
+              10,
+              20
+            ]
+          },
+          {
+            "confirmed_on": "2026-10-12",
+            "date": "2026-10-12",
+            "extreme": "high",
+            "period": 1,
+            "price": 36.27,
+            "source": "high_volume"
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 1,
+        "valid_while": "收盘不突破区间上沿"
+      }
+    ],
+    "close": 25.05,
+    "corporate_actions_observed_at": "2026-11-30T22:09:55.464895+08:00",
+    "data_quality": "B",
+    "data_warnings": [
+      "历史结构以 2026-09-03 为连续可比价格的切分边界"
+    ],
+    "dynamic_levels": [
+      {
+        "cycle": "daily",
+        "deviation_pct": 4.2272881295634335,
+        "observed_on": "2026-11-30",
+        "period": 5,
+        "price": 24.03401302052559,
+        "slope": 0.5079934897372027,
+        "usable": false
+      },
+      {
+        "cycle": "daily",
+        "deviation_pct": 1.759847029111139,
+        "observed_on": "2026-11-30",
+        "period": 12,
+        "price": 24.616782288237694,
+        "slope": 0.0787668566840587,
+        "usable": false
+      },
+      {
+        "cycle": "daily",
+        "deviation_pct": -1.5550477496869997,
+        "observed_on": "2026-11-30",
+        "period": 20,
+        "price": 25.445692671276962,
+        "slope": -0.04165186013441513,
+        "usable": true
+      },
+      {
+        "cycle": "daily",
+        "deviation_pct": -12.060831567419639,
+        "observed_on": "2026-11-30",
+        "period": 50,
+        "price": 28.485600269469103,
+        "slope": -0.14022858242731218,
+        "usable": false
+      },
+      {
+        "cycle": "daily",
+        "deviation_pct": -26.04689490268346,
+        "observed_on": "2026-11-30",
+        "period": 120,
+        "price": 33.87281706026562,
+        "slope": -0.14828263966832367,
+        "usable": true
+      },
+      {
+        "cycle": "weekly",
+        "deviation_pct": -13.962937902001492,
+        "observed_on": "2026-11-27",
+        "period": 12,
+        "price": 29.115359577791466,
+        "slope": -0.9337017414166304,
+        "usable": false
+      },
+      {
+        "cycle": "weekly",
+        "deviation_pct": -30.299967024842967,
+        "observed_on": "2026-11-27",
+        "period": 50,
+        "price": 35.939724747230024,
+        "slope": -0.48815203049918665,
+        "usable": true
+      }
+    ],
+    "generated_at": "2026-11-30T23:26:41.415493+08:00",
+    "indicator_sample_count": 1259,
+    "indicator_version": "1.1.0",
+    "input_first_date": "2025-11-19",
+    "input_latest_updated_at": "2026-11-30T22:09:58.864905+08:00",
+    "input_sha256": "797204fdd4f51796b3a5f8a2785e46b9d202dcdd56101e351c01713ed4845959",
+    "platforms": [
+      {
+        "breakout": {
+          "confirmed_on": null,
+          "date": "2026-10-09",
+          "direction": "up",
+          "edge": 34.12,
+          "failed_on": "2026-10-13",
+          "position": 20,
+          "retested": false,
+          "status": "failed",
+          "volume_ratio": 5.671012309419875
+        },
+        "days": 10,
+        "formed_on": "2026-09-21",
+        "lower": 31.68,
+        "lower_tests": 2,
+        "position": 12,
+        "start": "2026-09-08",
+        "upper": 34.12,
+        "upper_tests": 2
+      },
+      {
+        "breakout": {
+          "confirmed_on": null,
+          "date": "2026-10-09",
+          "direction": "up",
+          "edge": 33.86,
+          "failed_on": "2026-10-13",
+          "position": 20,
+          "retested": false,
+          "status": "failed",
+          "volume_ratio": 5.671012309419875
+        },
+        "days": 10,
+        "formed_on": "2026-09-22",
+        "lower": 31.68,
+        "lower_tests": 2,
+        "position": 13,
+        "start": "2026-09-09",
+        "upper": 33.86,
+        "upper_tests": 3
+      },
+      {
+        "breakout": {
+          "confirmed_on": null,
+          "date": "2026-10-09",
+          "direction": "up",
+          "edge": 33.69,
+          "failed_on": "2026-10-13",
+          "position": 20,
+          "retested": false,
+          "status": "failed",
+          "volume_ratio": 5.671012309419875
+        },
+        "days": 10,
+        "formed_on": "2026-09-24",
+        "lower": 31.68,
+        "lower_tests": 2,
+        "position": 15,
+        "start": "2026-09-11",
+        "upper": 33.69,
+        "upper_tests": 2
+      }
+    ],
+    "price_basis": "actual_trade_price",
+    "resistance": [
+      {
+        "available_weight": 100,
+        "high": 25.45,
+        "last_evidence": "2026-11-30",
+        "last_test": "2026-11-18",
+        "low": 25.2,
+        "missing_score_components": [],
+        "period": 20,
+        "price": 25.28,
+        "score": 46.16,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 5,
+          "reaction": 6.162355155996175,
+          "recency": 10,
+          "touches": 15,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-28",
+            "date": "2026-10-23",
+            "extreme": "low",
+            "period": 10,
+            "price": 25.2,
+            "source": "swing",
+            "windows": [
+              3,
+              5,
+              10
+            ]
+          },
+          {
+            "confirmed_on": "2026-11-05",
+            "date": "2026-11-02",
+            "extreme": "low",
+            "period": 5,
+            "price": 25.28,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          },
+          {
+            "confirmed_on": "2026-11-30",
+            "cycle": "daily",
+            "date": "2026-11-30",
+            "event": "2026-11-30",
+            "expma_period": 20,
+            "period": 20,
+            "price": 25.45,
+            "slope": -0.04165186013441513,
+            "source": "expma"
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 3,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 30.15,
+        "last_evidence": "2026-11-11",
+        "last_test": "2026-11-06",
+        "low": 29.93,
+        "missing_score_components": [],
+        "period": 10,
+        "price": 30.04,
+        "score": 62.94,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 3,
+          "reaction": 20.344424727148777,
+          "recency": 7,
+          "touches": 10,
+          "volume": 12.600127562056066
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-11-11",
+            "date": "2026-11-06",
+            "extreme": "high",
+            "period": 10,
+            "price": 29.93,
+            "source": "swing",
+            "windows": [
+              3,
+              5,
+              10
+            ]
+          },
+          {
+            "confirmed_on": "2026-10-15",
+            "date": "2026-10-15",
+            "direction": "down",
+            "period": 1,
+            "price": 30.15,
+            "source": "gap"
+          }
+        ],
+        "strength": "中",
+        "touch_count": 2,
+        "valid_while": "收盘不突破区间上沿"
+      },
+      {
+        "available_weight": 100,
+        "high": 31.68,
+        "last_evidence": "2026-10-13",
+        "last_test": "2026-10-13",
+        "low": 31.51,
+        "missing_score_components": [],
+        "period": 5,
+        "price": 31.595,
+        "score": 43.46,
+        "score_components": {
+          "confluence": 10,
+          "cycle": 3,
+          "reaction": 11.464413226220255,
+          "recency": 4,
+          "touches": 15,
+          "volume": 0.0
+        },
+        "side": "resistance",
+        "sources": [
+          {
+            "confirmed_on": "2026-10-13",
+            "date": "2026-10-13",
+            "extreme": "low",
+            "period": 1,
+            "price": 31.51,
+            "source": "high_volume"
+          },
+          {
+            "confirmed_on": "2026-09-16",
+            "date": "2026-09-11",
+            "extreme": "low",
+            "period": 5,
+            "price": 31.68,
+            "source": "swing",
+            "windows": [
+              3,
+              5
+            ]
+          }
+        ],
+        "strength": "弱",
+        "touch_count": 3,
+        "valid_while": "收盘不突破区间上沿"
+      }
+    ],
+    "risk_metrics": {
+      "downside_pct": null,
+      "pivot": null,
+      "reference_entry": null,
+      "reward_risk": null,
+      "short_invalid": null,
+      "swing_invalid": null,
+      "target": 25.45,
+      "upside_pct": 1.5968063872255467,
+      "volume_baseline": [
+        76846327.0,
+        74784949.0,
+        102824705.0,
+        87462419.0,
+        57496941.0,
+        38250451.0,
+        41616191.0,
+        41960898.0,
+        38084598.0,
+        36149634.0,
+        32070173.0,
+        33254794.0,
+        26666152.0,
+        32762877.0,
+        31881629.0,
+        36843244.0,
+        41289620.0,
+        33177207.0,
+        50470244.0,
+        62499012.0
+      ]
+    },
+    "scenarios": {
+      "neutral": {
+        "close_range": null
+      },
+      "strong": {
+        "close_above": 25.45,
+        "confirmation_days": 2,
+        "failure_close_below": 25.2,
+        "next_level": 29.93,
+        "volume_multiple": 1.3
+      },
+      "weak": {
+        "close_below": null,
+        "next_levels": [
+          null,
+          null
+        ]
+      }
+    },
+    "source": "hithink",
+    "structural_bars": 57,
+    "structural_start": "2026-09-03",
+    "support": [
+      null,
+      null,
+      null
+    ],
+    "symbol": "002709.SZ",
+    "trade_date": "2026-11-30",
+    "volatility_range": {
+      "extended": [
+        23.16725162100306,
+        26.93274837899694
+      ],
+      "extreme": [
+        22.53966882800408,
+        27.560331171995923
+      ],
+      "narrow": [
+        24.422417207001022,
+        25.67758279299898
+      ],
+      "normal": [
+        23.79483441400204,
+        26.305165585997962
+      ]
+    }
+  }
+}

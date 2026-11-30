@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-Adjustment = Literal["none", "forward"]
+Adjustment = Literal["none", "forward", "backward"]
 MARKET_TZ = timezone(timedelta(hours=8), "Asia/Shanghai")
 
 
@@ -13,7 +13,9 @@ class MarketError(Exception):
 
 
 class ProviderError(MarketError):
-    pass
+    def __init__(self, message, *, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -51,8 +53,8 @@ def validate_window(start: date, end: date) -> None:
 
 
 def validate_adjustment(adjust: Adjustment) -> None:
-    if adjust not in ("none", "forward"):
-        raise DataError("复权方式须为 none 或 forward")
+    if adjust not in ("none", "forward", "backward"):
+        raise DataError("复权方式须为 none、forward 或 backward")
 
 
 def number(value: object) -> float:

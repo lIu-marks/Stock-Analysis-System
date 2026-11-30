@@ -11,7 +11,11 @@ QUERIES = {
     "index-daily": ("指数或板块日 K", "/api/a-share-index/prices/historical", "index window"),
     "sectors": ("同花顺板块目录", "/api/a-share-index/catalog/ths-index-list", "tag"),
     "sector-members": ("板块或指数成分股", "/api/a-share-index/constituents/ths-stock-list", "index"),
+    "stock-sectors": ("个股所属行业及板块", "/api/a-share-index/constituents/ths-index-list-by-stock", "stock"),
+    "stock-directory": ("A 股证券目录分页", "/api/meta/tickers/list", "market_page"),
     "valuation": ("个股最新估值", "/api/a-share/valuations/snapshot", "stock_many"),
+    "stock-hot-rank": ("个股热榜排名走势", "/api/a-share/special-data/hot-stock-rank-trend", "stock natural_window"),
+    "stock-anomaly": ("个股当日异动解读", "/api/a-share/special-data/anomaly-analysis-stock", "stock_many"),
     "income-statement": ("利润表", "/api/a-share/financials/income-statements", "stock statements"),
     "balance-sheet": ("资产负债表", "/api/a-share/financials/balance-sheets", "stock statements"),
     "cash-flow-statement": ("现金流量表", "/api/a-share/financials/cash-flow-statements", "stock statements"),
@@ -33,9 +37,21 @@ QUERIES = {
     "notice-detail": ("已知公告序号的公告解读", "/api/news/notice/detail", "seq"),
 }
 
+CLIENT_ONLY = frozenset({
+    "capital-flow", "capital-flow-history", "high-frequency", "chip-dates", "chip-stocks", "news-events",
+})
+
+
+def query_defaults(name, params):
+    if name == "index-daily":
+        return {"interval": "1d", **params}
+    if name == "stock-directory":
+        return {"offset": 0, "limit": 100, **params, "asset_type": "a-share"}
+    return params
+
 
 def _index_code(value: str) -> str:
-    code = value.strip().upper()
+    code = value.strip().upper() if isinstance(value, str) else ""
     if not re.fullmatch(r"[0-9]{6}\.(SH|SZ|BJ|TI)", code):
         raise DataError("请输入带市场后缀的完整同花顺代码")
     return code
@@ -50,9 +66,11 @@ def _bounded(low, high):
     return parse
 
 
-def register_queries(commands, parse_date):
+def register_queries(commands, parse_date, parse_as_of):
     for name, (help_text, _, options) in QUERIES.items():
         command = commands.add_parser(name, help=help_text)
+        command.add_argument("--local", action="store_true", help="回读相同参数的最近一次已入库响应")
+        command.add_argument("--as-of", type=parse_as_of, help="与 --local 联用，限制可见时点")
         for option in options.split():
             _add_option(command, option, parse_date)
 
@@ -65,6 +83,9 @@ def _add_option(command, option, parse_date):
     elif option == "window":
         command.add_argument("--start", required=True, type=parse_date)
         command.add_argument("--end", required=True, type=parse_date)
+    elif option == "natural_window":
+        command.add_argument("--start", dest="start_date", required=True, type=parse_date)
+        command.add_argument("--end", dest="end_date", required=True, type=parse_date)
     elif option == "interval":
         command.add_argument("--interval", choices=("1d", "1m"), default="1d")
     elif option == "date":
@@ -110,7 +131,7 @@ def _add_option(command, option, parse_date):
 
 def query_params(args):
     params = {key: value for key, value in vars(args).items()
-              if key not in ("db", "command") and value is not None}
+              if key not in ("db", "command", "local", "as_of") and value is not None}
     options = QUERIES[args.command][2].split()
     if "thscode" in params:
         normalize = stock_code if "stock" in options else _index_code
@@ -118,7 +139,8 @@ def query_params(args):
     if "thscodes" in params:
         normalize = stock_code if "stock_many" in options else _index_code
         codes = params["thscodes"]
-        if len(codes) > (10 if "index_many" in options else 100):
+        maximum = 10 if "index_many" in options else (50 if args.command == "stock-anomaly" else 100)
+        if len(codes) > maximum:
             raise DataError("查询代码数量超出限制")
         params["thscodes"] = ",".join(dict.fromkeys(normalize(code) for code in codes))
     if "report" in params and not re.fullmatch(r"[0-9]{4}-[1-4]", params["report"]):

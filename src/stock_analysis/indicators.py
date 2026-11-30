@@ -1,14 +1,16 @@
+from calendar import monthrange
+from collections import deque
 from datetime import date, datetime, timedelta
 from itertools import groupby
-from math import isfinite
+from math import fsum, isfinite, sqrt
 
 import pandas as pd
 
 from .models import DailyPrice, DataError
 
 
-TECHNICAL_VERSION = "1.0.0"
-TECHNICAL_VERSION_DATE = "2026-11-29"
+TECHNICAL_VERSION = "1.1.0"
+TECHNICAL_VERSION_DATE = "2026-11-30"
 EXPMA_PERIODS = (5, 12, 20, 50, 120)
 RSI_PERIODS = (6, 12, 24)
 VOLUME_PERIODS = (5, 10, 20)
@@ -51,103 +53,135 @@ def _weekly(rows, start, end, calendar_verified):
         if reasons:
             excluded.append({"week_start": monday, "reason": "；".join(reasons)})
             continue
-        weeks.append({
-            "trade_date": last["trade_date"],
-            "trade_time": last["trade_time"],
-            "updated_at": max(bar["updated_at"] for bar in bars),
-            "week_start": monday,
-            "first_trade_date": first["trade_date"],
-            "daily_sample_count": len(bars),
-            "open": first["open"],
-            "high": max(bar["high"] for bar in bars),
-            "low": min(bar["low"] for bar in bars),
-            "close": last["close"],
-            "volume": sum(bar["volume"] for bar in bars),
-            "turnover": sum(bar["turnover"] for bar in bars),
-        })
+        weeks.append({"week_start": monday, **_aggregate(bars)})
     return weeks, excluded
 
 
-def _ema(values, period):
-    return values.ewm(span=period, adjust=False).mean()
+def _aggregate(bars):
+    first, last = bars[0], bars[-1]
+    return {
+        "trade_date": last["trade_date"], "trade_time": last["trade_time"],
+        "updated_at": max(bar["updated_at"] for bar in bars),
+        "first_trade_date": first["trade_date"], "daily_sample_count": len(bars),
+        "open": first["open"], "high": max(bar["high"] for bar in bars),
+        "low": min(bar["low"] for bar in bars), "close": last["close"],
+        "volume": sum(bar["volume"] for bar in bars),
+        "turnover": sum(bar["turnover"] for bar in bars),
+    }
 
 
-def _wilder(values, period):
-    if len(values) < period:
-        return pd.Series(index=values.index, dtype="float64")
-    seed = pd.Series([values.iloc[:period].mean()], index=values.index[period - 1:period])
-    return pd.concat([seed, values.iloc[period:]]).ewm(alpha=1 / period, adjust=False).mean()
+def _monthly(rows, start, end):
+    months = []
+    excluded = []
+    for (year, month), group in groupby(rows, lambda row: (row["trade_date"].year, row["trade_date"].month)):
+        first = date(year, month, 1)
+        last = date(year, month, monthrange(year, month)[1])
+        while last.weekday() >= 5:
+            last -= timedelta(days=1)
+        if start <= first and end >= last:
+            months.append({"month_start": first, **_aggregate(list(group))})
+        else:
+            excluded.append(first)
+    return months, excluded
 
 
-def _kdj(high, low, close):
-    highest = high.rolling(9).max()
-    lowest = low.rolling(9).min()
-    width = highest - lowest
-    rsv = (100 * ((close - lowest) / width)).mask(width == 0, 50).iloc[8:]
-    seed = pd.Series([50.0], index=[-1])
-    k = pd.concat([seed, rsv]).ewm(alpha=1 / 3, adjust=False).mean().iloc[1:]
-    d = pd.concat([seed, k]).ewm(alpha=1 / 3, adjust=False).mean().iloc[1:]
-    return k, d, 3 * k - 2 * d
+class IndicatorSeries:
+    """按相同起点接续计算，历史输入变化时重算。"""
 
+    def __init__(self):
+        self.inputs = []
+        self.results = []
+        self.window = deque(maxlen=20)
+        self.state = {}
+        self.seeds = {}
 
-def _technical_series(rows):
-    bars = pd.DataFrame(rows)
-    high, low, close, volume = (bars[field].astype("float64") for field in (
-        "high", "low", "close", "volume",
-    ))
-    metrics = {}
+    def _smooth(self, key, value, period, *, alpha=None, initial=None):
+        if key not in self.state:
+            if alpha is not None:
+                self.state[key] = value if initial is None else initial
+            else:
+                seed = self.seeds.setdefault(key, [])
+                seed.append(value)
+                if len(seed) < period:
+                    return None
+                self.state[key] = fsum(seed) / period
+                del self.seeds[key]
+                return self.state[key]
+        previous = self.state[key]
+        factor = alpha if alpha is not None else 1 / period
+        self.state[key] = previous if previous == value else (1 - factor) * previous + factor * value
+        return self.state[key]
 
-    for period in EXPMA_PERIODS:
-        average = _ema(close, period)
-        metrics[f"expma{period}"] = (average, period)
-        metrics[f"expma{period}_deviation_pct"] = ((close / average - 1) * 100, period)
-
-    dif = _ema(close, 12) - _ema(close, 26)
-    dea = _ema(dif, 9)
-    metrics.update(macd_dif=(dif, 26), macd_dea=(dea, 34), macd_histogram=(2 * (dif - dea), 34))
-
-    k, d, j = _kdj(high, low, close)
-    metrics.update(kdj_k=(k, 9), kdj_d=(d, 9), kdj_j=(j, 9))
-
-    change = close.diff().iloc[1:]
-    for period in RSI_PERIODS:
-        gain = _wilder(change.clip(lower=0), period)
-        loss = _wilder((-change).clip(lower=0), period)
-        total = gain + loss
-        metrics[f"rsi{period}"] = ((100 * (gain / total)).mask(total == 0, 50), period + 1)
-
-    middle = close.rolling(20).mean()
-    distance = 2 * close.rolling(20).std(ddof=0)
-    metrics.update(boll_middle=(middle, 20), boll_upper=(middle + distance, 20),
-                   boll_lower=(middle - distance, 20))
-
-    previous = close.shift()
-    true_range = pd.concat([high - low, (high - previous).abs(), (low - previous).abs()],
-                           axis=1).max(axis=1)
-    metrics["atr14"] = (_wilder(true_range, 14), 14)
-    for period in VOLUME_PERIODS:
-        metrics[f"volume_ma{period}"] = (volume.rolling(period).mean(), period)
-
-    aligned = {name: values.reindex(bars.index).tolist() for name, (values, _) in metrics.items()}
-    results = []
-    for index, row in enumerate(rows):
-        sample_count = index + 1
-        values = {}
-        reasons = {}
-        for name, (_, minimum) in metrics.items():
-            value = aligned[name][index]
-            if sample_count < minimum:
-                reasons[name] = f"历史样本不足（{sample_count}/{minimum} 根）"
-            elif not isfinite(value):
+    def _append(self, row):
+        count = len(self.inputs) + 1
+        close, high, low = (row[field] for field in ("close", "high", "low"))
+        prior = self.window[-1]["close"] if self.window else None
+        self.window.append(row)
+        recent = list(self.window)
+        metrics = {}
+        for period in (*EXPMA_PERIODS, 26):
+            ema = self._smooth(period, close, period, alpha=2 / (period + 1))
+            if period != 26:
+                metrics[f"expma{period}"] = (ema, period)
+                metrics[f"expma{period}_deviation_pct"] = ((close / ema - 1) * 100 if ema else None, period)
+        dif = self.state[12] - self.state[26]
+        dea = self._smooth("dea", dif, 9, alpha=2 / 10)
+        metrics.update(macd_dif=(dif, 26), macd_dea=(dea, 34), macd_histogram=(2 * (dif - dea), 34))
+        k = d = 50.0
+        if count >= 9:
+            highest = max(bar["high"] for bar in recent[-9:])
+            lowest = min(bar["low"] for bar in recent[-9:])
+            rsv = 100 * ((close - lowest) / (highest - lowest)) if highest != lowest else 50.0
+            k = self._smooth("k", rsv, 3, alpha=1 / 3, initial=50.0)
+            d = self._smooth("d", k, 3, alpha=1 / 3, initial=50.0)
+        metrics.update(kdj_k=(k, 9), kdj_d=(d, 9), kdj_j=(3 * k - 2 * d, 9))
+        true_range = high - low
+        if prior is not None:
+            true_range = max(true_range, abs(high - prior), abs(low - prior))
+        for period in RSI_PERIODS:
+            rsi = None
+            if prior is not None:
+                gain = self._smooth(("gain", period), max(close - prior, 0), period)
+                loss = self._smooth(("loss", period), max(prior - close, 0), period)
+                if gain is not None:
+                    rsi = 100 * (gain / (gain + loss)) if gain + loss else 50.0
+            metrics[f"rsi{period}"] = (rsi, period + 1)
+        middle = fsum(bar["close"] for bar in recent) / len(recent)
+        distance = 2 * sqrt(fsum((bar["close"] - middle) ** 2 for bar in recent) / len(recent))
+        metrics.update(boll_middle=(middle, 20), boll_upper=(middle + distance, 20),
+                       boll_lower=(middle - distance, 20), atr14=(self._smooth("atr", true_range, 14), 14))
+        for period in VOLUME_PERIODS:
+            window = recent[-period:]
+            metrics[f"volume_ma{period}"] = (fsum(bar["volume"] for bar in window) / len(window), period)
+        values, reasons = {}, {}
+        for name, (value, minimum) in metrics.items():
+            if count < minimum:
+                reasons[name] = f"历史样本不足（{count}/{minimum} 根）"
+            elif value is None or not isfinite(value):
                 reasons[name] = "EXPMA 为零，无法计算偏离率" if (
                     name.endswith("_deviation_pct") and values[name.split("_")[0]] == 0
                 ) else "计算结果不是有限数值"
             values[name] = None if name in reasons else value
-        results.append({**row, "sample_count": sample_count, "values": values, "na_reasons": reasons})
-    return results
+        return {**row, "sample_count": count, "values": values, "na_reasons": reasons}
+
+    def calculate(self, rows):
+        count = len(self.inputs)
+        if len(rows) < count or rows[:count] != self.inputs:
+            self.__init__()
+            count = 0
+        try:
+            for row in rows[count:]:
+                row = row.copy()
+                self.results.append(self._append(row))
+                self.inputs.append(row)
+        except (ArithmeticError, ValueError):
+            self.__init__()
+            raise
+        return [{**row, "values": row["values"].copy(), "na_reasons": row["na_reasons"].copy()}
+                for row in self.results]
 
 
-def _period(rows, reason):
+def _period(rows, reason, series=None):
     first_date = rows[0].get("first_trade_date", rows[0].get("trade_date")) if rows else None
     last_date = rows[-1].get("trade_date") if rows else None
     result = {
@@ -159,13 +193,14 @@ def _period(rows, reason):
     }
     if reason is None:
         try:
-            result["rows"] = _technical_series(rows)
+            result["rows"] = (series or IndicatorSeries()).calculate(rows)
         except (ArithmeticError, ValueError) as exc:
             result["reason"] = f"指标计算失败（{type(exc).__name__}）"
     return result
 
 
-def calculate_technical(rows, *, symbol, source, start, end, expected_dates=None, load_error=None):
+def calculate_technical(rows, *, symbol, source, start, end, expected_dates=None, load_error=None,
+                        series=None):
     """以同一窗口的前复权日K生成独立日线、周线指标。
 
     expected_dates 仅接收已经剔除停牌等无日K日期的预期证券日K日期。
@@ -215,12 +250,19 @@ def calculate_technical(rows, *, symbol, source, start, end, expected_dates=None
                            for label, days in (("缺少", missing), ("额外", unexpected)) if days]
             error = "日K与预期证券交易日不符：" + "，".join(differences)
 
-    weekly = []
+    weekly, monthly = [], []
+    result["excluded_months"] = []
     if error is None:
         weekly, result["excluded_weeks"] = _weekly(rows, start, end, result["calendar_verified"])
-    result["daily"] = _period(rows, error)
+        monthly, result["excluded_months"] = _monthly(rows, start, end)
+    series = series or {}
+    result["daily"] = _period(rows, error, series.get("daily"))
     weekly_error = error or (None if weekly else "无可用于计算的完整窗口周线")
     if any(not isfinite(bar["volume"]) or not isfinite(bar["turnover"]) for bar in weekly):
         weekly_error = "周线聚合失败：成交量或成交额超出数值范围"
-    result["weekly"] = _period(weekly, weekly_error)
+    result["weekly"] = _period(weekly, weekly_error, series.get("weekly"))
+    monthly_error = error or (None if monthly else "无可用于计算的完整窗口月线")
+    if any(not isfinite(bar["volume"]) or not isfinite(bar["turnover"]) for bar in monthly):
+        monthly_error = "月线聚合失败：成交量或成交额超出数值范围"
+    result["monthly"] = _period(monthly, monthly_error, series.get("monthly"))
     return result

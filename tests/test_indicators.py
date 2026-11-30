@@ -225,7 +225,7 @@ class TechnicalIndicatorTests(unittest.TestCase):
         with patch.object(self.service, "daily", side_effect=duckdb.IOException("内部路径")):
             failed = self.service.technical_indicators(SYMBOL, START, START)
         self.assertEqual(failed["daily"]["reason"], "读取前复权日K失败（IOException）")
-        with patch("stock_analysis.indicators._technical_series", side_effect=ArithmeticError):
+        with patch("stock_analysis.indicators.IndicatorSeries.calculate", side_effect=ArithmeticError):
             failed = self.service.technical_indicators(SYMBOL, START, bars[-1].trade_date)
         self.assertIn("计算失败", failed["daily"]["reason"])
 
@@ -281,9 +281,24 @@ class TechnicalIndicatorTests(unittest.TestCase):
         self.assertIn("avg_volume_21", legacy)
         self.assertNotIn("values", legacy)
 
+    def test_incremental_indicators_match_full_recalculation(self):
+        bars = make_bars(170)
+        self.save(bars[:150])
+        first = self.calculate(bars[:150])
+        self.save(bars[150:])
+        actual = self.calculate(bars)
+        rebuilt = MarketService(self.storage).technical_indicators(SYMBOL, START, bars[-1].trade_date)
+        for period in ("daily", "weekly", "monthly"):
+            self.assertEqual(actual[period], rebuilt[period])
+        self.assertEqual(actual["daily"]["rows"][:150], first["daily"]["rows"])
+
     def test_real_report_tables_receive_service_values(self):
         code = "000762.SZ"
-        record = json.loads(next((ROOT / "data/reviews/000762").glob("*_数据核验.json")).read_text("utf-8-sig"))
+        fixture = next((ROOT / "data/reviews/000762").glob("*_数据核验.json"), None)
+        archive = next((ROOT / "doc/个股").glob("SZ000762_*/2026-11-27_盘后分析.md"), None)
+        if fixture is None or archive is None:
+            self.skipTest("当前工作区缺少 000762 历史核验输入或原始报告")
+        record = json.loads(fixture.read_text("utf-8-sig"))
         bars = [DailyPrice(**{**row, "trade_date": date.fromisoformat(row["trade_date"]),
                              "trade_time": datetime.fromisoformat(row["trade_time"]),
                              "updated_at": datetime.fromisoformat(row["updated_at"])})
@@ -308,8 +323,8 @@ class TechnicalIndicatorTests(unittest.TestCase):
         for key, number in reference_metrics(bars).items():
             self.assertAlmostEqual(daily[key], number, places=7)
 
-        report = next((ROOT / "doc/个股").glob("SZ000762_*/2026-11-27_盘后分析.md")).read_text("utf-8")
-        template = (ROOT / "skill/研判输出模版 V3.0.md").read_text("utf-8")
+        report = archive.read_text("utf-8")
+        template = (ROOT / "skill/盘后研判模版 V3.0.md").read_text("utf-8")
         groups = {
             **{name: [daily[name.lower()]] for name in ("EXPMA5", "EXPMA12", "EXPMA20", "EXPMA50", "EXPMA120")},
             **{f"周线EXPMA{n}": [weekly[f"expma{n}"]] for n in (12, 50)},
